@@ -787,10 +787,18 @@ export function CloudAdminPanel() {
                       <label>
                         Aluno
                         <select
+                          aria-label="Aluno"
                           required
                           value={booking.student}
                           onChange={(e) =>
-                            { setBooking({ student: e.target.value, slot: "" }); setBookingPoint(""); }
+                            {
+                              const student = e.target.value;
+                              const selected = freeSlots.find(s => s.id === booking.slot);
+                              const conflict = selected && data.lessons.some(l => l.student_id === student && l.status !== "cancelled" && new Date(l.starts_at).getTime() < new Date(selected.ends_at).getTime() + selected.interval_minutes * 60000 && new Date(l.blocked_until) > new Date(selected.starts_at));
+                              const slot = selected && !conflict ? selected.id : "";
+                              setBooking({student, slot});
+                              if (!slot) setBookingPoint("");
+                            }
                           }
                         >
                           <option value="">Selecione</option>
@@ -806,6 +814,7 @@ export function CloudAdminPanel() {
                       <label>
                         Horário livre
                         <select
+                          aria-label="Horário livre"
                           required
                           value={booking.slot}
                           onChange={(e) =>

@@ -1429,3 +1429,25 @@ test('student catalog lists registered single lesson and opens purchase dialog',
   await page.keyboard.press('Escape');
   await expect(popup).toHaveCount(0);
 });
+
+test('admin day popup books a free slot',async({page})=>{
+ await mock(page,false,true);
+ const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+ const slot={id:'slot-popup',instructor_id:'instructor1',vehicle_id:'vehicle1',category:'B',active:true,starts_at:tomorrow+'T14:00:00-03:00',ends_at:tomorrow+'T15:00:00-03:00',interval_minutes:10};
+ await page.route('**/rest/v1/availability_slots*',r=>r.fulfill({json:[slot]}));
+ await page.route('**/rest/v1/rpc/meeting_point_options',r=>r.fulfill({json:[{id:'point1',name:'Centro',address:'Praca central'}]}));
+ let booked;
+ await page.route('**/rest/v1/rpc/book_lesson',r=>{booked=r.request().postDataJSON();return r.fulfill({json:'lesson1'});});
+ await page.goto('/admin');await page.getByLabel('E-mail administrativo').fill('admin@example.com');await page.getByLabel('Senha',{exact:true}).fill('senha-teste-123');await page.getByRole('button',{name:'Entrar no painel',exact:true}).click();
+ await page.getByRole('button',{name:'Agenda',exact:true}).click();
+ await page.locator('input[type=date]').first().fill(tomorrow);
+ await page.getByRole('button',{name:'Agendar',exact:true}).click();
+ const popup=page.getByRole('dialog',{name:'Agendar aula para aluno'});
+ await expect(popup).toBeVisible();
+ await popup.getByLabel('Aluno',{exact:true}).selectOption('student1');
+ await expect(popup.getByLabel('Horário livre',{exact:true})).toHaveValue('slot-popup');
+ await expect(popup.getByRole('button',{name:'Confirmar agendamento',exact:true})).toBeEnabled();
+ await popup.getByRole('button',{name:'Confirmar agendamento',exact:true}).click();
+ await expect(popup).toHaveCount(0);
+ expect(booked).toEqual({p_student:'student1',p_slot:'slot-popup',p_point:'point1'});
+});
