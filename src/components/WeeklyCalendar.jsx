@@ -237,7 +237,7 @@ export function WeeklyCalendar({
                       <div className="flex flex-col items-end gap-1">
                         {free && <button
                           className="text-sm text-slate-700 underline"
-                          onClick={() => onBook ? onBook(d, s.id) : onDay(d)}
+                          onClick={() => onBook ? onBook(d, s) : onDay(d)}
                         >
                           Agendar
                         </button>}

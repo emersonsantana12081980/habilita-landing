@@ -84,6 +84,7 @@ export function CloudAdminPanel() {
   const [recordTab, setRecordTab] = useState("Resumo");
   const [allowedSlots, setAllowedSlots] = useState({day:"",ids:[]});
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [clickedSlot, setClickedSlot] = useState(null);
   const [booking, setBooking] = useState({ student: "", slot: "" });
   const [bookingPoint,setBookingPoint]=useState('');
   const generation = useRef(0);
@@ -197,14 +198,15 @@ export function CloudAdminPanel() {
           if (result.error) throw result.error;
           allowed.push(...(result.data || []).map(s=>s.id));
         }
-        if(active) setAllowedSlots({day,ids:allowed});
         const result = await supabase
           .from("availability_slots")
           .select("*")
           .abortSignal(controller.signal);
         if (result.error) throw result.error;
-        if (active)
+        if (active) {
           setData((previous) => ({ ...previous, slots: result.data }));
+          setAllowedSlots({day,ids:allowed});
+        }
       } catch {
         if (active)
           setMessage(
@@ -573,7 +575,7 @@ export function CloudAdminPanel() {
                     onView={setViewingLesson}
                     day={day}
                     onDay={setDay}
-                    onBook={(date, slotId = "") => {setDay(date);setBooking(b=>({...b,slot:slotId}));setBookingPoint("");setMessage("");setBookingOpen(true);}}
+                    onBook={(date, selected = null) => {setDay(date);setClickedSlot(selected);setBooking(b=>({...b,slot:selected?.id || ""}));setBookingPoint("");setMessage("");setBookingOpen(true);}}
                     category={agendaCategory}
                     students={data.students}
                     instructors={data.instructors}
@@ -800,9 +802,9 @@ export function CloudAdminPanel() {
                           onChange={(e) =>
                             {
                               const student = e.target.value;
-                              const selected = freeSlots.find(s => s.id === booking.slot);
+                              const selected = data.slots.find(s => s.id === booking.slot) || (clickedSlot?.id === booking.slot ? clickedSlot : null);
                               const conflict = selected && data.lessons.some(l => l.student_id === student && l.status !== "cancelled" && new Date(l.starts_at).getTime() < new Date(selected.ends_at).getTime() + selected.interval_minutes * 60000 && new Date(l.blocked_until) > new Date(selected.starts_at));
-                              const slot = selected && !conflict ? selected.id : "";
+                              const slot = !conflict ? booking.slot : "";
                               setBooking({student, slot});
                               if (!slot) setBookingPoint("");
                             }
@@ -829,6 +831,7 @@ export function CloudAdminPanel() {
                           }
                         >
                           <option value="">Selecione</option>
+                          {booking.slot && !freeSlots.some(s=>s.id===booking.slot) && <option value={booking.slot} disabled>{clickedSlot?.id===booking.slot ? `${time(clickedSlot.starts_at)} · ${clickedSlot.category} · ${name(data.instructors,clickedSlot.instructor_id)}` : "Horário selecionado"} — {allowedSlots.day!==day ? "verificando disponibilidade…" : "não está mais disponível"}</option>}
                           {freeSlots.map((s) => (
                             <option key={s.id} value={s.id}>
                               {time(s.starts_at)} · {s.category} ·{" "}
@@ -842,9 +845,9 @@ export function CloudAdminPanel() {
                         categoria.
                       </p>
                       {booking.student && <p className="rounded-lg bg-green-50 p-3 text-sm">Saldo disponível: {balance(booking.student, "A")} aulas de moto · {balance(booking.student, "B")} aulas de carro.</p>}
-                      {!freeSlots.length && <p className="text-sm text-amber-800">Nenhum horário livre nesta data. Escolha outro dia ou cadastre horários no painel.</p>}
+                      {allowedSlots.day!==day ? <p className="text-sm" role="status">Verificando os horários deste dia. Sua seleção será mantida.</p> : !freeSlots.length && <p className="text-sm text-amber-800">Nenhum horário livre nesta data. Escolha outro dia ou cadastre horários no painel.</p>}
                       <MeetingPointPicker slot={booking.slot} value={bookingPoint} onChange={setBookingPoint}/>
-                      <button className="btn btn-green" disabled={busy || !booking.student || !booking.slot || !bookingPoint}>
+                      <button className="btn btn-green" disabled={busy || !booking.student || !booking.slot || !bookingPoint || allowedSlots.day!==day || !freeSlots.some(s=>s.id===booking.slot)}>
                         Confirmar agendamento
                       </button>
                     </form>
