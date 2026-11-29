@@ -82,6 +82,7 @@ export function CloudAdminPanel() {
     interval: 10,
   });
   const [recordTab, setRecordTab] = useState("Resumo");
+  const [allowedSlots, setAllowedSlots] = useState({day:"",ids:[]});
   const [bookingOpen, setBookingOpen] = useState(false);
   const [booking, setBooking] = useState({ student: "", slot: "" });
   const [bookingPoint,setBookingPoint]=useState('');
@@ -184,15 +185,19 @@ export function CloudAdminPanel() {
       return;
     const controller = new AbortController();
     let active = true;
+    setAllowedSlots({day:"",ids:[]});
     const timeout = setTimeout(() => controller.abort(), 12000);
     (async () => {
       try {
+        const allowed = [];
         for (const category of ["A", "B"]) {
           const result = await supabase
             .rpc("available_slots", { p_day: day, p_category: category })
             .abortSignal(controller.signal);
           if (result.error) throw result.error;
+          allowed.push(...(result.data || []).map(s=>s.id));
         }
+        if(active) setAllowedSlots({day,ids:allowed});
         const result = await supabase
           .from("availability_slots")
           .select("*")
@@ -215,7 +220,7 @@ export function CloudAdminPanel() {
       clearTimeout(timeout);
     };
   }, [access, day, tab, loading]);
-  async function act(operation, success) {
+  async function act(operation, success, bookingAction = false) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
@@ -223,12 +228,13 @@ export function CloudAdminPanel() {
     try {
       const result = await operation();
       if (result.error) throw result.error;
+      if (bookingAction && !result.data) throw new Error("O banco não retornou a confirmação da aula. Atualize a agenda antes de tentar novamente.");
       await load();
       setMessage(success);
       return true;
     } catch (error) {
       setMessage(
-        error.code === "PGRST202"
+        bookingAction ? (error.code === "PGRST202" ? "A função de agendamento com ponto de encontro não está disponível no banco. Informe este erro à equipe: PGRST202." : (error.message || "Falha na conexão. Confira a agenda antes de tentar novamente.") + (error.code ? ` (Código: ${error.code})` : "")) : error.code === "PGRST202"
           ? "Aplique o SQL confirmar-pagamento-manual.sql no Supabase para ativar a confirmação de pagamento."
           : error.code === "P0001"
           ? error.message
@@ -253,6 +259,7 @@ export function CloudAdminPanel() {
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const freeSlots = daySlots.filter(
     (s) =>
+      allowedSlots.day === day && allowedSlots.ids.includes(s.id) &&
       (!agendaCategory || s.category === agendaCategory) &&
       s.active && !s.manually_blocked &&
       new Date(s.starts_at) > new Date() &&

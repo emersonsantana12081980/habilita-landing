@@ -29,6 +29,7 @@ export function WeeklyCalendar({
     [loading, setLoading] = useState(false),
     [message, setMessage] = useState("");
   const [blocked, setBlocked] = useState([]);
+  const [availableIds, setAvailableIds] = useState([]);
   const dow = new Date(day + "T12:00:00Z").getUTCDay();
   const start = day ? offset(day, -((dow + 6) % 7)) : "";
   const days = start
@@ -43,11 +44,15 @@ export function WeeklyCalendar({
     const timeout = setTimeout(() => c.abort(), 25000);
     (async () => {
       try {
+        const allowed = [];
         for (const d of days) {
+          for (const category of ["A", "B"]) {
           const result = await supabase
-            .rpc("available_slots", { p_day: d, p_category: "A" })
+            .rpc("available_slots", { p_day: d, p_category: category })
             .abortSignal(c.signal);
           if (result.error) throw result.error;
+          allowed.push(...(result.data || []).map(s=>s.id));
+          }
         }
         const result = await supabase
           .from("availability_slots")
@@ -65,6 +70,7 @@ export function WeeklyCalendar({
         if (exceptions.error) throw exceptions.error;
         if (active) {
           setSlots(result.data);
+          setAvailableIds(allowed);
           setBlocked(exceptions.data);
         }
       } catch {
@@ -205,6 +211,7 @@ export function WeeklyCalendar({
                       new Date(l.blocked_until) > new Date(s.starts_at),
                   );
                   const free =
+                    !loading && availableIds.includes(s.id) &&
                     s.active &&
                     !blocked.some((b) => b.day === d) &&
                     !s.manually_blocked &&
