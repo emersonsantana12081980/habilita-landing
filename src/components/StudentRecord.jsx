@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { supabase } from '../lib/supabase';
 import { money } from "../store-data";
 import { requestLabel } from "./RequestBoard";
 import { StudentJourney } from './StudentJourney';
@@ -12,6 +13,7 @@ const labels = {scheduled:"Agendada",completed:"Realizada",missed:"Falta",cancel
 export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded, initialTab = "Resumo"}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(initialTab);
+  const [journeyStudent,setJourneyStudent]=useState(student);
   useEffect(()=>{
     const previous=document.activeElement, overflow=document.body.style.overflow;
     const element=dialog.current;
@@ -32,11 +34,16 @@ export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded
     <div className="flex items-start justify-between gap-3"><div><h2 id="student-record-title" className="text-xl font-bold">Ficha do aluno</h2><p className="mt-1 break-words font-semibold">{student.name}</p></div><button onClick={onClose} className="rounded-lg border px-3 py-2">Fechar ficha</button></div>
     <p className="mt-2 text-sm text-slate-600">{student.phone || "Sem WhatsApp"} · Categoria {student.category} · {student.active?"Ativo":"Arquivado"}</p>
     <StudentRegistrationDate value={student.created_at}/>
-    <nav aria-label="Seções da ficha" className="my-5 flex flex-wrap gap-2">{["Resumo","Entrada da matrícula","Adicionar aulas","Pedidos","Aulas","Extrato"].map(t=><button key={t} onClick={()=>setTab(t)} aria-current={tab===t?"page":undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab===t?"bg-slate-900 text-white":"bg-slate-100"}`}>{t}</button>)}</nav>
+    <nav aria-label="Seções da ficha" className="my-5 flex flex-wrap gap-2">{["Resumo","Jornada","Entrada da matrícula","Adicionar aulas","Pedidos","Aulas","Extrato"].map(t=><button key={t} onClick={()=>setTab(t)} aria-current={tab===t?"page":undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab===t?"bg-slate-900 text-white":"bg-slate-100"}`}>{t}</button>)}</nav>
     {tab==='Entrada da matrícula' && <AdminEnrollmentEntry student={student} requests={requests} onChanged={onAdded}/>}
+    {tab==='Jornada' && <StudentJourney student={journeyStudent} lessons={lessons} admin onSaved={async()=>{
+      const {data:updated,error}=await supabase.from('students').select('*').eq('id',student.id).single();
+      if(error)throw error;
+      setJourneyStudent(updated);
+    }}/>}
     {tab==='Adicionar aulas' && <AdminStudentClasses student={student} onSaved={onAdded}/>}
     {tab==="Resumo" && <>
-      <StudentJourney student={student} lessons={lessons} compact/>
+      <StudentJourney student={journeyStudent} lessons={lessons} compact/>
       <div className="grid gap-3 sm:grid-cols-2">{totals.map(t=><section key={t.category} aria-label={`Saldo ${t.category}`} className="rounded-xl border p-4"><h3 className="font-bold">{t.category==="A"?"Moto":"Carro"}</h3><p className="my-2 text-3xl font-bold">{t.balance} <span className="text-sm font-normal">disponíveis</span></p><p className="text-sm text-slate-600">Recebidos: {t.received} · Reservados: {t.reserved} · Utilizados: {t.used}</p></section>)}</div>
       <p className="mt-3 text-sm text-slate-600">Aulas realizadas e faltas utilizam crédito. Aulas canceladas não descontam do saldo. Os créditos são agrupados por categoria, sem atribuir consumo a um pacote específico.</p>
       <div className="mt-5 flex flex-wrap gap-3"><button className="btn btn-green" onClick={()=>onEdit(student)}>Editar aluno</button><button className="rounded-xl border px-4 py-3" onClick={()=>{if(window.confirm(student.active?"Arquivar este aluno? Créditos, histórico e aulas marcadas serão mantidos; novos agendamentos ficarão bloqueados.":"Restaurar este cadastro como ativo?"))onStatus(student,!student.active);}}>{student.active?"Enviar ao arquivo morto":"Restaurar cadastro"}</button></div>

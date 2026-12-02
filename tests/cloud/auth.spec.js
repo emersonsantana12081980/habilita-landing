@@ -1460,3 +1460,28 @@ test('admin day popup books a free slot',async({page})=>{
  await expect(popup).toHaveCount(0);
  expect(booked).toEqual({p_student:'student1',p_slot:'slot-popup',p_point:'point1'});
 });
+test('admin journey records step and keeps ficha open',async({page})=>{
+ await mock(page,false,true);
+ const student={id:'student1',name:'Aluno Teste',active:true,category:'B',onboarding_steps:{},onboarding_sources:{},ladv_documents:{}};
+ let sent;
+ await page.route('**/rest/v1/students*',r=>r.fulfill({json:new URL(r.request().url()).searchParams.has('id')?student:[student]}));
+ await page.route('**/rest/v1/rpc/complete_student_onboarding_step',r=>{
+  sent=r.request().postDataJSON();
+  student.onboarding_steps[sent.p_step]='2026-12-02';
+  student.onboarding_sources[sent.p_step]='admin';
+  return r.fulfill({json:null});
+ });
+ await page.goto('/admin');
+ await page.getByLabel('E-mail administrativo').fill('admin@example.com');
+ await page.getByLabel('Senha',{exact:true}).fill('senha-teste-123');
+ await page.getByRole('button',{name:'Entrar no painel',exact:true}).click();
+ await page.getByRole('button',{name:'Alunos',exact:true}).click();
+ await page.getByRole('button',{name:'Ver ficha',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'Jornada',exact:true}).click();
+ await dialog.getByRole('checkbox').first().check();
+ await dialog.getByRole('button',{name:/Registrar conclus/}).click();
+ await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toBeVisible();
+ expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_truth:true});
+ await expect(dialog).toBeVisible();
+});
