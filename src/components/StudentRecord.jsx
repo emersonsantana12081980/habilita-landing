@@ -43,7 +43,9 @@ export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded
     }}/>}
     {tab==='Adicionar aulas' && <AdminStudentClasses student={student} onSaved={onAdded}/>}
     {tab==="Resumo" && <>
-      <StudentJourney student={journeyStudent} lessons={lessons} compact/>
+      <p className="mb-3 text-sm text-slate-600">Este é o resumo da jornada. Para preencher as etapas e enviar a LADV, abra a edição abaixo.</p>
+      <button className="btn btn-green mb-4" onClick={()=>setTab('Jornada')}>Preencher jornada do aluno</button>
+      <StudentJourney student={journeyStudent} lessons={lessons} compact onDetails={()=>setTab('Jornada')}/>
       <div className="grid gap-3 sm:grid-cols-2">{totals.map(t=><section key={t.category} aria-label={`Saldo ${t.category}`} className="rounded-xl border p-4"><h3 className="font-bold">{t.category==="A"?"Moto":"Carro"}</h3><p className="my-2 text-3xl font-bold">{t.balance} <span className="text-sm font-normal">disponíveis</span></p><p className="text-sm text-slate-600">Recebidos: {t.received} · Reservados: {t.reserved} · Utilizados: {t.used}</p></section>)}</div>
       <p className="mt-3 text-sm text-slate-600">Aulas realizadas e faltas utilizam crédito. Aulas canceladas não descontam do saldo. Os créditos são agrupados por categoria, sem atribuir consumo a um pacote específico.</p>
       <div className="mt-5 flex flex-wrap gap-3"><button className="btn btn-green" onClick={()=>onEdit(student)}>Editar aluno</button><button className="rounded-xl border px-4 py-3" onClick={()=>{if(window.confirm(student.active?"Arquivar este aluno? Créditos, histórico e aulas marcadas serão mantidos; novos agendamentos ficarão bloqueados.":"Restaurar este cadastro como ativo?"))onStatus(student,!student.active);}}>{student.active?"Enviar ao arquivo morto":"Restaurar cadastro"}</button></div>

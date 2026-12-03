@@ -1465,9 +1465,9 @@ test('admin journey records step and keeps ficha open',async({page})=>{
  const student={id:'student1',name:'Aluno Teste',active:true,category:'B',onboarding_steps:{},onboarding_sources:{},ladv_documents:{}};
  let sent;
  await page.route('**/rest/v1/students*',r=>r.fulfill({json:new URL(r.request().url()).searchParams.has('id')?student:[student]}));
- await page.route('**/rest/v1/rpc/complete_student_onboarding_step',r=>{
+ await page.route('**/rest/v1/rpc/admin_set_journey_status',r=>{
   sent=r.request().postDataJSON();
-  student.onboarding_steps[sent.p_step]='2026-12-02';
+  if(sent.p_status==='pending'){delete student.onboarding_steps[sent.p_step];}else{student.onboarding_steps[sent.p_step]='2026-12-02';}
   student.onboarding_sources[sent.p_step]='admin';
   return r.fulfill({json:null});
  });
@@ -1478,10 +1478,22 @@ test('admin journey records step and keeps ficha open',async({page})=>{
  await page.getByRole('button',{name:'Alunos',exact:true}).click();
  await page.getByRole('button',{name:'Ver ficha',exact:true}).click();
  const dialog=page.getByRole('dialog');
- await dialog.getByRole('button',{name:'Jornada',exact:true}).click();
- await dialog.getByRole('checkbox').first().check();
- await dialog.getByRole('button',{name:/Registrar conclus/}).click();
+ await dialog.getByRole('button',{name:'Preencher jornada do aluno',exact:true}).click();
+ await dialog.getByLabel('Status da etapa').first().selectOption('completed');
+ await dialog.getByLabel('Motivo da alteração').first().fill('Conferido no atendimento');
+ await dialog.getByRole('button',{name:'Salvar status da etapa'}).first().click();
  await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toBeVisible();
- expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_truth:true});
+ expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_status:'completed',p_reason:'Conferido no atendimento'});
+ await dialog.getByRole('button',{name:/Preencha o requerimento inicial/}).click();
+ await dialog.getByLabel('Status da etapa').first().selectOption('pending');
+ await dialog.getByLabel('Motivo da alteração').first().fill('Corrigir registro anterior');
+ page.once('dialog',d=>d.dismiss());
+ await dialog.getByRole('button',{name:'Salvar status da etapa'}).first().click();
+ expect(sent.p_status).toBe('completed');
+ page.once('dialog',d=>d.accept());
+ await dialog.getByRole('button',{name:'Salvar status da etapa'}).first().click();
+ await expect.poll(()=>sent.p_status).toBe('pending');
+ await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toHaveCount(0);
+
  await expect(dialog).toBeVisible();
 });

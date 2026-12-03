@@ -5,6 +5,7 @@ import {cnhTrail,cnhSource,cnhPrerequisites} from '../data/cnh-trail';
 import {journeyCategories,onboardingReady,hasLadvDocument,completedPractice} from '../lib/student-journey';
 import {LadvUpload} from './LadvUpload';
 import {JourneyVideo} from './JourneyVideo';
+import {AdminJourneyStatus} from './AdminJourneyStatus';
 
 export function StudentJourney({student={},lessons=[],compact=false,onDetails,onSaved,admin=false}) {
  const [videos,setVideos]=useState({});
@@ -52,7 +53,8 @@ export function StudentJourney({student={},lessons=[],compact=false,onDetails,on
      {step.key==='ladv'&&categories.map(category=><LadvUpload key={category} student={student} category={category} admin={admin} editable={editable&&configured&&available&&onboardingReady(student)} onSaved={onSaved}/>)}
      {step.key==='practice'&&categories.map(category=><p key={category}>{category==='A'?'Moto':'Carro'}: {completedPractice(lessons,category)} aulas realizadas na Habilita+. Confira a carga horária com seu instrutor.</p>)}
      {step.key==='practical_exam'&&categories.map(category=><div key={category} className="rounded-lg bg-slate-50 p-3"><p>{category==='A'?'Moto':'Carro'}: exame {student.practical_exam_dates?.[category]||'ainda não informado'}</p>{editable&&available&&<form onSubmit={e=>{e.preventDefault();const date=new FormData(e.currentTarget).get('exam_date');save(()=>supabase.rpc('set_student_exam_date',{p_student:student.id,p_category:category,p_date:date||null}));}}><label>Data do exame de {category==='A'?'moto':'carro'}<input type="date" name="exam_date" defaultValue={student.practical_exam_dates?.[category]||''} disabled={busy}/></label><button className="btn btn-outline mt-2" disabled={busy}>Salvar data do exame</button></form>}</div>)}
-     {step.declaration&&editable&&!complete&&<form key={step.key} className="space-y-3" onSubmit={e=>{e.preventDefault();if(!available||!configured||!new FormData(e.currentTarget).has('truth'))return;save(()=>supabase.rpc('complete_student_onboarding_step',{p_student:student.id,p_step:step.key,p_truth:true}));}}>
+     {admin&&editable&&step.declaration&&<AdminJourneyStatus key={`${step.key}-${complete}`} student={student} step={step} complete={complete} onSaved={onSaved}/>}
+     {!admin&&step.declaration&&editable&&!complete&&<form key={step.key} className="space-y-3" onSubmit={e=>{e.preventDefault();if(!available||!configured||!new FormData(e.currentTarget).has('truth'))return;save(()=>supabase.rpc('complete_student_onboarding_step',{p_student:student.id,p_step:step.key,p_truth:true}));}}>
       <label className="flex items-start gap-2"><input type="checkbox" name="truth" required disabled={!available||!configured||busy}/>{(admin?'Confirmo que conferi com o aluno os dados e documentos desta etapa e registro sua conclusão pela equipe.':step.declaration)} Confirmo que esta informação é verdadeira.</label>
       <button className="btn btn-green" disabled={!available||!configured||busy}>{busy?'Salvando…':admin?'Registrar conclusão e continuar':'Declarar conclusão e continuar'}</button>
      </form>}
