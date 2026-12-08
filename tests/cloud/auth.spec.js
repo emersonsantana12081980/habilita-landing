@@ -1480,10 +1480,10 @@ test('admin journey records step and keeps ficha open',async({page})=>{
  const dialog=page.getByRole('dialog');
  await dialog.getByRole('button',{name:'Preencher jornada do aluno',exact:true}).click();
  await dialog.getByLabel('Status da etapa').first().selectOption('completed');
- await dialog.getByLabel('Motivo da alteração').first().fill('Conferido no atendimento');
+ await expect(dialog.getByRole('button',{name:'Salvar status da etapa'}).first()).toBeEnabled();
  await dialog.getByRole('button',{name:'Salvar status da etapa'}).first().click();
  await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toBeVisible();
- expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_status:'completed',p_reason:'Conferido no atendimento'});
+ expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_status:'completed',p_reason:'Etapa marcada como concluída pela administração.'});
  await dialog.getByRole('button',{name:/Preencha o requerimento inicial/}).click();
  await dialog.getByLabel('Status da etapa').first().selectOption('pending');
  await dialog.getByLabel('Motivo da alteração').first().fill('Corrigir registro anterior');
