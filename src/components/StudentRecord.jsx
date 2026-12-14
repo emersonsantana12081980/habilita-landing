@@ -10,7 +10,7 @@ import { StudentRegistrationDate } from './StudentRegistrationDate';
 const date = value => value ? new Date(value).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}) : "Data não registrada";
 const labels = {scheduled:"Agendada",completed:"Realizada",missed:"Falta",cancelled:"Cancelada"};
 
-export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded, initialTab = "Resumo"}) {
+export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded, onStudentUpdated, initialTab = "Resumo"}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(initialTab);
   const [journeyStudent,setJourneyStudent]=useState(student);
@@ -40,6 +40,7 @@ export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded
       const {data:updated,error}=await supabase.from('students').select('*').eq('id',student.id).single();
       if(error)throw error;
       setJourneyStudent(updated);
+      onStudentUpdated?.(updated);
     }}/>}
     {tab==='Adicionar aulas' && <AdminStudentClasses student={student} onSaved={onAdded}/>}
     {tab==="Resumo" && <>

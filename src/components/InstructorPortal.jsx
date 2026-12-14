@@ -25,16 +25,24 @@ export default function InstructorPortal() {
   const [selected, setSelected] = useState(null);
   const version = useRef(0);
   const user = useRef(null);
-  async function load() {
+  async function load(background = false) {
     const request = ++version.current;
-    setBusy(true); setError(""); setData(null); setSelected(null);
+    setBusy(true);
     try {
       const { data: result, error: failure } = await supabase.rpc("instructor_portal").abortSignal(AbortSignal.timeout(15000));
       if (request !== version.current) return;
       if (failure) throw failure;
+      setError("");
+      setSelected(old => old ? result.lessons.find(l=>l.id===old.id) || null : null);
       setData(result);
     } catch (failure) {
       if (request !== version.current) return;
+      if (failure.message?.includes("instructor_access_required")) {
+        setData(null); setSelected(null);
+      } else if (background === true) {
+        setError("Não foi possível atualizar a agenda. Confira os horários ao reconectar.");
+        return;
+      }
       setError(failure.message?.includes("instructor_access_required")
         ? "Esta conta ainda não está vinculada a um instrutor ativo. Peça à administração para liberar seu acesso."
         : "Não foi possível carregar sua agenda. A administração precisa conferir a conexão e a configuração da área do instrutor.");
@@ -52,6 +60,18 @@ export default function InstructorPortal() {
     return () => { ++version.current; listener.subscription.unsubscribe(); };
   }, []);
   useEffect(() => { if (session?.user?.id) load(); }, [session?.user?.id]);
+  useEffect(() => {
+    if (!session?.user?.id || busy || !data) return;
+    const sync = () => { if (!document.hidden) load(true); };
+    const timer = setInterval(sync, 15000);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [session?.user?.id, busy, data]);
   async function login(event) {
     event.preventDefault(); setBusy(true); setError("");
     const { error: failure } = await supabase.auth.signInWithPassword({ email: email.trim(), password });

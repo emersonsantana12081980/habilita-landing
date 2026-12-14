@@ -676,7 +676,8 @@ export function CloudStudentPortal() {
                           </button>
                         ))}
                         {meetingSlot&&<div className="w-full rounded-xl border p-4"><h3 className="font-bold">Confirmar aula de {category==='A'?'moto':'carro'} · {date(meetingSlot.starts_at)}</h3><MeetingPointPicker key={meetingSlot.id} slot={meetingSlot.id} value={meetingPoint} onChange={setMeetingPoint}/><button className="btn btn-green" disabled={busy||!meetingPoint||!canUse||!canBookJourney(data.student,category)||available(category)<=0} onClick={()=>action(async()=>{
-                          const {error}=await supabase.rpc('book_lesson',{p_student:data.student.id,p_slot:meetingSlot.id,p_point:meetingPoint});
+                          const {data:lessonId,error}=await supabase.rpc('book_lesson',{p_student:data.student.id,p_slot:meetingSlot.id,p_point:meetingPoint});
+                          if(!error&&!lessonId)throw new Error('Agendamento sem confirmação. Confira Minha agenda antes de tentar novamente.');
                           if(error)throw error;setMeetingSlot(null);setMeetingPoint('');setSlots(null);await refresh(session.user.id);setTab('Minha agenda');setMessage('Aula agendada com o ponto de encontro escolhido.');
                         })}>Confirmar agendamento</button></div>}
                       </div>

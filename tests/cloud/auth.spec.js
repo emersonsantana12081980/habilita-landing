@@ -19,6 +19,7 @@ test('pontos de encontro exige escolha e salva local da aula',async({page})=>{
  await page.getByRole('button',{name:'Confirmar agendamento',exact:true}).click();
  await expect.poll(()=>booked?.p_point).toBe('point1');
  await expect(page.getByText('Ponto de encontro: Praça de encontro',{exact:true})).toBeVisible();
+ await verifyInstructorAgenda(page,{...slot,id:'lesson1',student_id:booked.p_student,category:'B',status:'scheduled',meeting_point:point});
 });
 
 test('pontos de encontro admin cadastra período e categoria',async({page})=>{
@@ -1436,7 +1437,7 @@ test('admin day popup books a free slot',async({page})=>{
  const slot={id:'slot-popup',instructor_id:'instructor1',vehicle_id:'vehicle1',category:'B',active:true,starts_at:tomorrow+'T14:00:00-03:00',ends_at:tomorrow+'T15:00:00-03:00',interval_minutes:10};
  let delayAvailability=false;
  await page.route('**/rest/v1/rpc/available_slots',async r=>{if(delayAvailability)await new Promise(resolve=>setTimeout(resolve,700));await r.fulfill({json:r.request().postDataJSON().p_category==='B'&&r.request().postDataJSON().p_day===tomorrow?[slot]:[]});});
- await page.route('**/rest/v1/availability_slots*',r=>r.fulfill({json:[slot]}));
+ await page.route('**/rest/v1/availability_slots*',r=>{const query=new URL(r.request().url()).searchParams;return r.fulfill({json:query.has('starts_at')?[slot]:[]});});
  await page.route('**/rest/v1/rpc/meeting_point_options',r=>r.fulfill({json:[{id:'point1',name:'Centro',address:'Praca central'}]}));
  let booked, attempts=0;
  await page.route('**/rest/v1/rpc/book_lesson',r=>{booked=r.request().postDataJSON();attempts++;return attempts===1?r.fulfill({status:400,json:{code:'P0001',message:'Saldo insuficiente para esta categoria.'}}):r.fulfill({json:'lesson1'});});
@@ -1459,6 +1460,20 @@ test('admin day popup books a free slot',async({page})=>{
  await popup.getByRole('button',{name:'Confirmar agendamento',exact:true}).click();
  await expect(popup).toHaveCount(0);
  expect(booked).toEqual({p_student:'student1',p_slot:'slot-popup',p_point:'point1'});
+ const lesson={...slot,id:'lesson1',student_id:booked.p_student,status:'scheduled',meeting_point:{name:'Centro',address:'Praca central'}};
+ await verifyInstructorAgenda(page,lesson);
+ const student=await page.context().browser().newPage({baseURL:new URL(page.url()).origin});
+ try {
+  await mock(student);
+  await student.route('**/rest/v1/terms_acceptances*',r=>r.fulfill({json:[{version:'2026-11-07'}]}));
+  await student.route('**/rest/v1/lessons*',r=>r.fulfill({json:[lesson]}));
+  await student.goto('/aluno');
+  await student.getByLabel('E-mail',{exact:true}).fill('aluno@example.com');
+  await student.getByLabel('Senha',{exact:true}).fill('senha-teste-123');
+  await student.getByRole('button',{name:'Entrar',exact:true}).click();
+  await student.getByRole('navigation',{name:'Área do aluno'}).getByRole('button',{name:'Minha agenda',exact:true}).click();
+  await expect(student.getByText('Ponto de encontro: Centro',{exact:true})).toBeVisible();
+ } finally {await student.close();}
 });
 test('admin journey records step and keeps ficha open',async({page})=>{
  await mock(page,false,true);
@@ -1484,6 +1499,11 @@ test('admin journey records step and keeps ficha open',async({page})=>{
  await dialog.getByRole('button',{name:'Salvar status da etapa'}).first().click();
  await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toBeVisible();
  expect(sent).toEqual({p_student:'student1',p_step:'initial_application',p_status:'completed',p_reason:'Etapa marcada como concluída pela administração.'});
+ await dialog.getByRole('button',{name:'Fechar ficha',exact:true}).click();
+ await page.getByRole('button',{name:'Ver ficha',exact:true}).click();
+ await expect(dialog.getByText('Registrado pela equipe',{exact:true})).toBeVisible();
+ await expect(dialog.getByText('1 de 9 etapas informadas',{exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Preencher jornada do aluno',exact:true}).click();
  await dialog.getByRole('button',{name:/Preencha o requerimento inicial/}).click();
  await dialog.getByLabel('Status da etapa').first().selectOption('pending');
  await dialog.getByLabel('Motivo da alteração').first().fill('Corrigir registro anterior');
@@ -1497,3 +1517,21 @@ test('admin journey records step and keeps ficha open',async({page})=>{
 
  await expect(dialog).toBeVisible();
 });
+async function verifyInstructorAgenda(source, lesson) {
+ const instructor=await source.context().browser().newPage({baseURL:new URL(source.url()).origin});
+ try {
+  await mock(instructor);
+  let visible=false;
+  await instructor.route('**/rpc/instructor_portal',r=>r.fulfill({json:{instructor:{name:'Emerson',category:'B',city:'Teste'},lessons:visible?[{...lesson,student_name:'Aluno Teste',vehicle_name:'Mobi'}]:[]}}));
+  await instructor.goto('/instrutor');
+  await instructor.getByLabel('E-mail',{exact:true}).fill('instrutor@example.com');
+  await instructor.getByLabel('Senha',{exact:true}).fill('teste123456');
+  await instructor.getByRole('button',{name:'Entrar',exact:true}).click();
+  await expect(instructor.locator('.instructor-empty')).toBeVisible();
+  visible=true;
+  await instructor.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await instructor.getByRole('button',{name:'Agenda',exact:true}).click();
+  await instructor.locator('.instructor-lesson').filter({hasText:'Aluno Teste'}).click();
+  await expect(instructor.getByRole('region',{name:'Detalhes da aula'})).toContainText(lesson.meeting_point.name);
+ } finally {await instructor.close();}
+}

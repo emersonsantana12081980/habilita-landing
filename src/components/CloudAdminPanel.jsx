@@ -201,6 +201,8 @@ export function CloudAdminPanel() {
         const result = await supabase
           .from("availability_slots")
           .select("*")
+          .gte("starts_at", day + "T00:00:00-03:00")
+          .lte("starts_at", day + "T23:59:59.999-03:00")
           .abortSignal(controller.signal);
         if (result.error) throw result.error;
         if (active) {
@@ -513,7 +515,10 @@ export function CloudAdminPanel() {
                         }}
                       />
                     )}
-                    {historyStudent && <StudentRecord initialTab={recordTab} student={historyStudent} data={data} onAdded={async message=>{setHistoryStudent(null);await load();setMessage(message);}} onClose={()=>setHistoryStudent(null)} onEdit={student=>{setHistoryStudent(null);setEditingStudent(student);}} onStatus={(student,active)=>{
+                    {historyStudent && <StudentRecord initialTab={recordTab} student={historyStudent} data={data} onStudentUpdated={updated=>{
+                      setData(current=>({...current,students:current.students.map(student=>student.id===updated.id?updated:student)}));
+                      setHistoryStudent(current=>current?.id===updated.id?updated:current);
+                    }} onAdded={async message=>{setHistoryStudent(null);await load();setMessage(message);}} onClose={()=>setHistoryStudent(null)} onEdit={student=>{setHistoryStudent(null);setEditingStudent(student);}} onStatus={(student,active)=>{
                       setHistoryStudent(null);setEditingStudent(undefined);
                       act(()=>supabase.from("students").update({active}).eq("id",student.id).select("id").single(), active ? "Cadastro restaurado." : "Cadastro enviado ao arquivo morto.");
                     }} />}
@@ -785,6 +790,7 @@ export function CloudAdminPanel() {
                               p_point: bookingPoint,
                             }),
                           "Aula agendada com o crédito do aluno.",
+                          true,
                         );
                         if(saved){setBookingOpen(false);setBooking(b=>({...b,slot:""}));setBookingPoint("");}
                       }}
