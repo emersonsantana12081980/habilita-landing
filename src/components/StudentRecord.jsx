@@ -6,6 +6,7 @@ import { StudentJourney } from './StudentJourney';
 import { AdminStudentClasses } from './AdminStudentClasses';
 import { AdminEnrollmentEntry } from './EnrollmentEntry';
 import { StudentRegistrationDate } from './StudentRegistrationDate';
+import { ScheduleExport } from './ScheduleExport';
 
 const date = value => value ? new Date(value).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}) : "Data não registrada";
 const labels = {scheduled:"Agendada",completed:"Realizada",missed:"Falta",cancelled:"Cancelada"};
@@ -34,6 +35,7 @@ export function StudentRecord({student, data, onClose, onEdit, onStatus, onAdded
     <div className="flex items-start justify-between gap-3"><div><h2 id="student-record-title" className="text-xl font-bold">Ficha do aluno</h2><p className="mt-1 break-words font-semibold">{student.name}</p></div><button onClick={onClose} className="rounded-lg border px-3 py-2">Fechar ficha</button></div>
     <p className="mt-2 text-sm text-slate-600">{student.phone || "Sem WhatsApp"} · Categoria {student.category} · {student.active?"Ativo":"Arquivado"}</p>
     <StudentRegistrationDate value={student.created_at}/>
+    <ScheduleExport key={student.id} student={student} data={data}/>
     <nav aria-label="Seções da ficha" className="my-5 flex flex-wrap gap-2">{["Resumo","Jornada","Entrada da matrícula","Adicionar aulas","Pedidos","Aulas","Extrato"].map(t=><button key={t} onClick={()=>setTab(t)} aria-current={tab===t?"page":undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab===t?"bg-slate-900 text-white":"bg-slate-100"}`}>{t}</button>)}</nav>
     {tab==='Entrada da matrícula' && <AdminEnrollmentEntry student={student} requests={requests} onChanged={onAdded}/>}
     {tab==='Jornada' && <StudentJourney student={journeyStudent} lessons={lessons} admin onSaved={async()=>{

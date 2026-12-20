@@ -1,4 +1,37 @@
 import { test, expect } from "@playwright/test";
+import {readFile} from 'node:fs/promises';
+
+test('agenda em PDF inclui somente aulas agendadas do aluno selecionado',async({page})=>{
+  await mock(page,false,true);
+  const lesson={student_id:'student1',category:'B',status:'scheduled',starts_at:'2026-12-22T12:00:00Z',ends_at:'2026-12-22T12:50:00Z',instructor_id:'instructor1',vehicle_id:'vehicle1'};
+  await page.route('**/rest/v1/lessons*',r=>r.fulfill({json:[
+    {...lesson,id:'1',meeting_point:{name:'Parque Sul'}},
+    {...lesson,id:'2',student_id:'other',meeting_point:{name:'Outro aluno'}},
+    {...lesson,id:'3',status:'cancelled',meeting_point:{name:'Cancelada'}},
+    {...lesson,id:'4',starts_at:'2026-12-21T12:00:00Z',ends_at:'2026-12-21T12:50:00Z',meeting_point:{name:'Centro'}}
+  ]}));
+  await page.goto('/admin');
+  await page.getByLabel('E-mail administrativo',{exact:true}).fill('admin@example.com');
+  await page.getByLabel('Senha',{exact:true}).fill('senha-teste-123');
+  await page.getByRole('button',{name:'Entrar no painel',exact:true}).click();
+  await page.getByRole('button',{name:'Alunos',exact:true}).click();
+  await page.getByLabel('Buscar aluno').fill('Teste');
+  await page.getByRole('button',{name:'Ver ficha',exact:true}).click();
+  await page.getByText('Gerar agenda em PDF').click();
+  await expect(page.getByText(/2 aulas agendadas · Agenda-/)).toBeVisible();
+  const pending=page.waitForEvent('download');
+  await page.getByText('Baixar PDF',{exact:true}).click();
+  const pdf=await readFile(await (await pending).path(),'latin1');
+  expect(pdf).toMatch(/^%PDF-.*Centro.*Parque Sul/s);
+  expect(pdf).not.toMatch(/Outro aluno|Cancelada/);
+  expect(pdf).toContain('09:00');
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async({files})=>{window.shared=files[0].type;}});
+  });
+  await page.getByText('Compartilhar PDF').click();
+  expect(await page.evaluate(()=>window.shared)).toBe('application/pdf');
+});
 
 test('pontos de encontro exige escolha e salva local da aula',async({page})=>{
  await mock(page);let booked=null;
