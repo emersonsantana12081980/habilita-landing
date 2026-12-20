@@ -877,7 +877,7 @@ export function CloudAdminPanel() {
                       </p>
                       {booking.student && <p className="rounded-lg bg-green-50 p-3 text-sm">Saldo disponível: {balance(booking.student, "A")} aulas de moto · {balance(booking.student, "B")} aulas de carro.</p>}
                       {allowedSlots.day!==day ? <p className="text-sm" role="status">Verificando os horários deste dia. Sua seleção será mantida.</p> : !freeSlots.length && <p className="text-sm text-amber-800">Nenhum horário livre nesta data. Escolha outro dia ou cadastre horários no painel.</p>}
-                      <MeetingPointPicker slot={booking.slot} value={bookingPoint} onChange={setBookingPoint}/>
+                      <MeetingPointPicker slot={booking.slot} adminSlot={freeSlots.find(s=>s.id===booking.slot)} value={bookingPoint} onChange={setBookingPoint}/>
                       <button className="btn btn-green" disabled={busy || !booking.student || !booking.slot || !bookingPoint || allowedSlots.day!==day || !freeSlots.some(s=>s.id===booking.slot)}>
                         Confirmar agendamento
                       </button>

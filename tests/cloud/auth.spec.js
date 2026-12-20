@@ -1493,6 +1493,7 @@ test('admin day popup books a free slot',async({page})=>{
  await page.route('**/rest/v1/rpc/available_slots',async r=>{if(delayAvailability)await new Promise(resolve=>setTimeout(resolve,700));await r.fulfill({json:r.request().postDataJSON().p_category==='B'&&r.request().postDataJSON().p_day===tomorrow?[slot]:[]});});
  await page.route('**/rest/v1/availability_slots*',r=>{const query=new URL(r.request().url()).searchParams;return r.fulfill({json:query.has('starts_at')?[slot]:[]});});
  await page.route('**/rest/v1/rpc/meeting_point_options',r=>r.fulfill({json:[{id:'point1',name:'Centro',address:'Praca central'}]}));
+ await page.route('**/rest/v1/meeting_points*',r=>r.fulfill({json:[{id:'point1'},{id:'point2',name:'Praça Norte',active:true,instructor_id:'instructor1',category:'A+B',weekdays:[0,1,2,3,4,5,6],opens:'08:00:00',closes:'14:30:00'}]}));
  let booked, attempts=0;
  await page.route('**/rest/v1/rpc/book_lesson',r=>{booked=r.request().postDataJSON();attempts++;return attempts===1?r.fulfill({status:400,json:{code:'P0001',message:'Saldo insuficiente para esta categoria.'}}):r.fulfill({json:'lesson1'});});
  await page.goto('/admin');await page.getByLabel('E-mail administrativo').fill('admin@example.com');await page.getByLabel('Senha',{exact:true}).fill('senha-teste-123');await page.getByRole('button',{name:'Entrar no painel',exact:true}).click();
@@ -1506,6 +1507,8 @@ test('admin day popup books a free slot',async({page})=>{
  await expect(popup).toBeVisible();
  await expect(popup.getByLabel('Horário livre',{exact:true})).toHaveValue('slot-popup');
  await popup.getByLabel('Aluno',{exact:true}).selectOption('student1');
+ await popup.getByText(/Por que outros pontos/).click();
+ await expect(popup.getByText(/atende das 08:00 às 14:30/)).toBeVisible();
  await expect(popup.getByLabel('Horário livre',{exact:true})).toHaveValue('slot-popup');
  await expect(popup.getByRole('button',{name:'Confirmar agendamento',exact:true})).toBeEnabled();
  await popup.getByRole('button',{name:'Confirmar agendamento',exact:true}).click();
