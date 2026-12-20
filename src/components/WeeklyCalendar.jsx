@@ -15,6 +15,8 @@ const time = (v) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+import {lessonStatus} from './AgendaStatus';
+
 export function WeeklyCalendar({
   day,
   onDay,
@@ -22,6 +24,7 @@ export function WeeklyCalendar({
   onView,
   students,
   studentId,
+  status,
   instructors,
   lessons,
   category = "",
@@ -113,7 +116,7 @@ export function WeeklyCalendar({
           </button>
         </div>
       </div>
-      {studentId ? <p className="mb-4 text-sm text-slate-600">Somente aulas do aluno selecionado. Clique no dia para consultar horários livres e agendar.</p> : <p className="mb-4 text-sm">
+      {status==='cancelled' ? <p className="mb-4 text-sm text-red-800">As aulas canceladas não reservam horário.</p> : studentId ? <p className="mb-4 text-sm text-slate-600">Somente aulas do aluno selecionado. Clique no dia para consultar horários livres e agendar.</p> : <p className="mb-4 text-sm">
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-green-400" /> Livre
         </span>
@@ -159,18 +162,19 @@ export function WeeklyCalendar({
                   (l) =>
                     localDay(l.starts_at) === d &&
                     (!studentId || l.student_id===studentId) &&
-                    l.status !== "cancelled" &&
+                    (!status || l.status===status) &&
                     (!category || l.category === category),
                 )
                 .map((l) => (
                   <div
                     key={l.id}
-                    className="flex items-start justify-between rounded-lg bg-blue-50 p-2 text-xs text-blue-950"
+                    className={`flex items-start justify-between rounded-lg p-2 text-xs ${l.status==='cancelled'?'bg-red-50 text-red-900':'bg-blue-50 text-blue-950'}`}
                   >
                     <div>
                       <strong className="block">
                         {time(l.starts_at)} · {l.category}
                       </strong>
+                      <span className="font-semibold">{lessonStatus[l.status]}</span>
                       <div>
                         {students.find((s) => s.id === l.student_id)?.name ||
                           "Aluno"}
@@ -192,7 +196,7 @@ export function WeeklyCalendar({
                     </div>
                   </div>
                 ))}
-              {!studentId && slots
+              {!studentId && status!=='cancelled' && slots
                 .filter(
                   (s) =>
                     localDay(s.starts_at) === d &&
@@ -248,7 +252,7 @@ export function WeeklyCalendar({
                   );
                 })}
             </div>
-            {(!studentId ? !slots.some(
+            {(!studentId && status!=='cancelled' ? !slots.some(
               (s) =>
                 localDay(s.starts_at) === d &&
                 (!category || s.category === category),
@@ -257,9 +261,9 @@ export function WeeklyCalendar({
                 (l) =>
                   localDay(l.starts_at) === d &&
                   (!studentId || l.student_id===studentId) &&
-                  l.status !== "cancelled" &&
+                  (!status || l.status===status) &&
                   (!category || l.category === category),
-              ) && <p className="text-xs text-slate-500">{studentId?'Sem aulas':'Sem horários'}</p>}
+              ) && <p className="text-xs text-slate-500">{studentId || status==='cancelled'?'Sem aulas':'Sem horários'}</p>}
           </div>
         ))}
       </div>

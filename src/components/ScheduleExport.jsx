@@ -2,7 +2,9 @@ import React, {useState} from 'react';
 import {supabase} from '../lib/supabase';
 import {safeMapsUrl} from './MeetingPoint';
 
-export function ScheduleExport({student,data}) {
+import {lessonStatus} from './AgendaStatus';
+
+export function ScheduleExport({student,data,status='scheduled'}) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [file,setFile]=useState(null);
@@ -16,14 +18,15 @@ export function ScheduleExport({student,data}) {
     setManual(false);
     setFile(null);
     try {
-      const {data:rows,error}=await supabase.from('lessons').select('*')
-        .eq('student_id',student.id).eq('status','scheduled').order('starts_at');
+      let query=supabase.from('lessons').select('*').eq('student_id',student.id);
+      if(status) query=query.eq('status',status);
+      const {data:rows,error}=await query.order('starts_at');
       if(error) throw error;
-      const lessons=rows.filter(l=>l.student_id===student.id && l.status==='scheduled')
+      const lessons=rows.filter(l=>l.student_id===student.id && (!status || l.status===status))
         .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
-      if(!lessons.length) return setMessage('Este aluno não tem aulas agendadas.');
+      if(!lessons.length) return setMessage('Nenhuma aula encontrada para este filtro.');
       const {schedulePdf}=await import('../lib/schedulePdf');
-      const pdf=schedulePdf(student,lessons,data,safeMapsUrl);
+      const pdf=schedulePdf(student,lessons,data,safeMapsUrl,lessonStatus);
       const slug=student.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-');
       const documentFile=new File([pdf.output('blob')], 'Agenda-'+slug+'.pdf',{type:'application/pdf'});
       setFile({pdf,documentFile,count:lessons.length,lessons});
@@ -65,7 +68,7 @@ export function ScheduleExport({student,data}) {
     <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 p-4 text-white">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Agenda individual</p>
         <h3 className="break-words text-lg font-bold text-white">{student.name}</h3>
-        <p className="text-xs text-slate-200">O PDF inclui todas as datas e categorias agendadas.</p>
+        <p className="text-xs text-slate-200">PDF · {status==='scheduled'?'Aulas ativas':status?'Aulas canceladas':'Todas as aulas'} · Todas as datas e categorias</p>
       </div>
       <button type="button" disabled={busy} onClick={prepare} className="rounded-lg bg-green-800 px-3 py-2 font-semibold text-white">
         {busy?'Preparando…':file?'Atualizar PDF':'Gerar agenda em PDF'}
@@ -84,7 +87,7 @@ export function ScheduleExport({student,data}) {
             </div>
             <div className="min-w-0 break-words">
               <strong>{clock(start)}{l.ends_at && ' às '+clock(l.ends_at)} · {l.category==='A'?'Moto':'Carro'}</strong>
-              <p className="text-slate-600">{l.meeting_point?.name || 'Ponto de encontro a combinar'}</p>
+              <p className={l.status==='cancelled'?'font-bold text-red-700':'text-slate-600'}>{lessonStatus[l.status]} · {l.meeting_point?.name || 'Ponto de encontro a combinar'}</p>
             </div>
           </li>;
         })}
@@ -96,7 +99,7 @@ export function ScheduleExport({student,data}) {
       </div>
     </>}
     <div role="status" className="break-words px-4 py-2 empty:hidden">
-      {file && <p>{file.count} {file.count===1?'aula agendada':'aulas agendadas'} · {file.documentFile.name}</p>}
+      {file && <p>{file.count} {file.count===1?'aula':'aulas'}{status==='scheduled'?(file.count===1?' agendada':' agendadas'):''} · {file.documentFile.name}</p>}
       {message}
       {manual && <p>O download foi solicitado. Anexe o PDF à conversa do aluno antes de enviar.{' '}
         {/^55\d{10,11}$/.test(phone) && <a className="font-bold text-green-800 underline" href={'https://wa.me/'+phone} target="_blank" rel="noreferrer">Abrir WhatsApp do aluno</a>}

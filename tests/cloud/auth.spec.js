@@ -39,6 +39,14 @@ test('agenda em PDF inclui somente aulas agendadas do aluno selecionado',async({
   await expect(preview.getByRole('listitem')).toHaveCount(2);
   await expect(preview.getByRole('listitem').first()).toContainText('Centro');
   await expect(preview.getByRole('listitem').last()).toContainText('Parque Sul');
+  for(const [status,count] of [['cancelled',1],['',3],['scheduled',2]]){
+    await page.getByLabel('Status das aulas').selectOption(status);
+    await expect(preview.getByText('Baixar PDF')).toHaveCount(0);
+    await preview.getByText('Gerar agenda em PDF').click();
+    await expect(preview.getByRole('listitem')).toHaveCount(count);
+    await expect(preview).not.toContainText('Outro aluno');
+    if(status!=='scheduled') await expect(preview).toContainText('Cancelada');
+  }
 });
 
 test('pontos de encontro exige escolha e salva local da aula',async({page})=>{
@@ -848,6 +856,11 @@ test('ficha reconcilia créditos e aulas sem misturar outros alunos',async({page
   await dialog.getByRole('button',{name:'Pedidos',exact:true}).click();
   await expect(dialog).toContainText('Pacote Carro');
   await dialog.getByRole('button',{name:'Aulas',exact:true}).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.getByRole('listitem')).toContainText('Agendada');
+  await dialog.getByLabel('Status das aulas').selectOption('cancelled');
+  await expect(dialog.getByRole('listitem')).toContainText('Cancelada');
+  await dialog.getByLabel('Status das aulas').selectOption('');
   await expect(dialog.getByRole('listitem')).toHaveCount(4);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

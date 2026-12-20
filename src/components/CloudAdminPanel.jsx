@@ -15,6 +15,7 @@ import { slotRequest } from "../admin-slot";
 import { ScheduleSettings } from "./ScheduleSettings";
 import { WeeklyCalendar } from "./WeeklyCalendar";
 import { ScheduleExport } from "./ScheduleExport";
+import { AgendaStatus } from "./AgendaStatus";
 import { StudentEditor } from "./StudentEditor";
 import { StudentList } from "./StudentList";
 import { CatalogManager } from "./CatalogManager";
@@ -70,6 +71,7 @@ export function CloudAdminPanel() {
   const [editingLesson, setEditingLesson] = useState(null);
   const [viewingLesson, setViewingLesson] = useState(null);
   const [agendaCategory, setAgendaCategory] = useState("");
+  const [agendaStatus,setAgendaStatus]=useState("scheduled");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -257,7 +259,8 @@ export function CloudAdminPanel() {
     .filter(
       (l) =>
         dayOf(l.starts_at) === day &&
-        (!booking.student || (l.student_id===booking.student && l.status!=="cancelled")) &&
+        (!booking.student || l.student_id===booking.student) &&
+        (!agendaStatus || l.status===agendaStatus) &&
         (!agendaCategory || l.category === agendaCategory),
     )
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -535,7 +538,7 @@ export function CloudAdminPanel() {
                       onHistory={student => { setRecordTab("Resumo"); setHistoryStudent(student); }}
                       onCredits={student => { setRecordTab("Adicionar aulas"); setHistoryStudent(student); }}
                       onBook={(student) => {
-                        setTab("Agenda"); setDay(today); setAgendaCategory("");
+                        setTab("Agenda"); setDay(today); setAgendaCategory(""); setAgendaStatus("scheduled");
                         setBooking({student:student.id,slot:""}); setBookingPoint(""); setBookingOpen(true);
                         setMessage(""); window.scrollTo({top:0,behavior:"smooth"});
                       }}
@@ -585,17 +588,19 @@ export function CloudAdminPanel() {
                         )}
                       </select>
                     </label>
+                    <AgendaStatus value={agendaStatus} onChange={setAgendaStatus}/>
                     <p className="pb-2 text-sm text-slate-600">
                       {ownDay.length} agendamento
                       {ownDay.length === 1 ? "" : "s"} no dia selecionado
                     </p>
                     {agendaStudent && <div className="w-full">
-                      <ScheduleExport key={agendaStudent.id} student={agendaStudent} data={data}/>
+                      <ScheduleExport key={agendaStudent.id+agendaStatus} student={agendaStudent} data={data} status={agendaStatus}/>
                     </div>}
                   </div>
                 )}
                 {tab === "Agenda" && day && (
                   <WeeklyCalendar
+                    status={agendaStatus}
                     studentId={booking.student}
                     onView={setViewingLesson}
                     day={day}
@@ -812,7 +817,7 @@ export function CloudAdminPanel() {
                           "Aula agendada com o crédito do aluno.",
                           true,
                         );
-                        if(saved){setBookingOpen(false);setBooking(b=>({...b,slot:""}));setBookingPoint("");}
+                        if(saved){setAgendaStatus("scheduled");setBookingOpen(false);setBooking(b=>({...b,slot:""}));setBookingPoint("");}
                       }}
                     >
                       <h2 className="text-xl font-bold">

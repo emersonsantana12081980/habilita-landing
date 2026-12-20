@@ -5,7 +5,7 @@ const date=value=>new Date(value).toLocaleDateString('pt-BR',zone);
 const time=value=>new Date(value).toLocaleTimeString('pt-BR',{...zone,timeStyle:'short'});
 const clean=value=>String(value).replace(/\s+/g,' ').trim();
 
-export function schedulePdf(student,lessons,data,safeMapsUrl){
+export function schedulePdf(student,lessons,data,safeMapsUrl,lessonStatus){
   const doc=new jsPDF({unit:'mm',format:'a4'});
   const navy='#102541',green='#087044';
   const issued=new Date();
@@ -25,7 +25,7 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
     doc.text(name,15,37);
     y=37+name.length*6;
     font(10,false,green);
-    doc.text(lessons.length+' '+(lessons.length===1?'aula agendada':'aulas agendadas')+'   |   Horário de Brasília',15,y);
+    doc.text(lessons.length+' '+(lessons.length===1?'aula':'aulas')+'   |   Horário de Brasília',15,y);
     y+=10;
   }
   header();
@@ -42,7 +42,8 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
       point?.instructions
     ].filter(Boolean).flatMap(s=>doc.splitTextToSize(clean(s),178));
     if(y+15+lines.length*5+(map?6:0)>276){doc.addPage();header();}
-    doc.setFillColor('#eaf5ef').roundedRect(15,y,180,10,2,2,'F');
+    const cancelled=lesson.status==='cancelled';
+    doc.setFillColor(cancelled?'#fee2e2':'#eaf5ef').roundedRect(15,y,180,10,2,2,'F');
     font(11,true);
     const weekday=new Date(lesson.starts_at).toLocaleDateString('pt-BR',{...zone,weekday:'long'});
     doc.setFillColor(green).roundedRect(15,y,13,10,2,2,'F');
@@ -51,7 +52,8 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
     doc.setTextColor(navy);
     doc.text(date(lesson.starts_at)+' · '+weekday,32,y+6.6);
     doc.text(time(lesson.starts_at)+(lesson.ends_at?' às '+time(lesson.ends_at):''),112,y+6.6);
-    doc.text(category,192,y+6.6,{align:'right'});
+    font(10,true,cancelled?'#991b1b':navy);
+    doc.text(category+' · '+lessonStatus[lesson.status],192,y+6.6,{align:'right'});
     y+=16;
     font(10);
     for(const line of lines){
