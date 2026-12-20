@@ -31,6 +31,14 @@ test('agenda em PDF inclui somente aulas agendadas do aluno selecionado',async({
   });
   await page.getByText('Compartilhar PDF').click();
   expect(await page.evaluate(()=>window.shared)).toBe('application/pdf');
+  await page.getByRole('button',{name:'Fechar ficha'}).click();
+  await page.getByRole('button',{name:'Agenda',exact:true}).click();
+  await page.getByLabel('Filtrar agenda por aluno').selectOption('student1');
+  await page.getByText('Gerar agenda em PDF').click();
+  const preview=page.getByRole('region',{name:'Agenda em PDF'});
+  await expect(preview.getByRole('listitem')).toHaveCount(2);
+  await expect(preview.getByRole('listitem').first()).toContainText('Centro');
+  await expect(preview.getByRole('listitem').last()).toContainText('Parque Sul');
 });
 
 test('pontos de encontro exige escolha e salva local da aula',async({page})=>{

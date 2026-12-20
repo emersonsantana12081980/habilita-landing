@@ -15,6 +15,7 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
   }
   function header(){
     doc.setFillColor(navy).rect(0,0,210,26,'F');
+    doc.setFillColor('#14b879').rect(0,26,210,1.1,'F');
     font(17,true,'#ffffff');
     doc.text('HABILITA+',15,16);
     font(13,false,'#ffffff');
@@ -28,7 +29,7 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
     y+=10;
   }
   header();
-  for(const lesson of lessons){
+  for(const [index,lesson] of lessons.entries()){
     const point=lesson.meeting_point;
     const map=safeMapsUrl(point?.maps_url);
     const instructor=data.instructors?.find(i=>i.id===lesson.instructor_id)?.name;
@@ -43,7 +44,13 @@ export function schedulePdf(student,lessons,data,safeMapsUrl){
     if(y+15+lines.length*5+(map?6:0)>276){doc.addPage();header();}
     doc.setFillColor('#eaf5ef').roundedRect(15,y,180,10,2,2,'F');
     font(11,true);
-    doc.text(date(lesson.starts_at)+'    '+time(lesson.starts_at)+(lesson.ends_at?' às '+time(lesson.ends_at):''),18,y+6.6);
+    const weekday=new Date(lesson.starts_at).toLocaleDateString('pt-BR',{...zone,weekday:'long'});
+    doc.setFillColor(green).roundedRect(15,y,13,10,2,2,'F');
+    doc.setTextColor('#ffffff');
+    doc.text(String(index+1).padStart(2,'0'),21.5,y+6.6,{align:'center'});
+    doc.setTextColor(navy);
+    doc.text(date(lesson.starts_at)+' · '+weekday,32,y+6.6);
+    doc.text(time(lesson.starts_at)+(lesson.ends_at?' às '+time(lesson.ends_at):''),112,y+6.6);
     doc.text(category,192,y+6.6,{align:'right'});
     y+=16;
     font(10);

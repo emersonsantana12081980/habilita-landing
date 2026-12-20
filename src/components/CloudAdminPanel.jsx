@@ -14,6 +14,7 @@ import { money } from "../store-data";
 import { slotRequest } from "../admin-slot";
 import { ScheduleSettings } from "./ScheduleSettings";
 import { WeeklyCalendar } from "./WeeklyCalendar";
+import { ScheduleExport } from "./ScheduleExport";
 import { StudentEditor } from "./StudentEditor";
 import { StudentList } from "./StudentList";
 import { CatalogManager } from "./CatalogManager";
@@ -251,10 +252,12 @@ export function CloudAdminPanel() {
   }
   const name = (list, id) =>
     list.find((item) => item.id === id)?.name || "Cadastro indisponível";
+  const agendaStudent = data.students.find(s=>s.id===booking.student);
   const ownDay = data.lessons
     .filter(
       (l) =>
         dayOf(l.starts_at) === day &&
+        (!booking.student || (l.student_id===booking.student && l.status!=="cancelled")) &&
         (!agendaCategory || l.category === agendaCategory),
     )
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -569,14 +572,31 @@ export function CloudAdminPanel() {
                         <option value="B">Carro — Categoria B</option>
                       </select>
                     </label>
+                    <label className="block w-full sm:w-72">
+                      Filtrar agenda por aluno
+                      <select value={booking.student} onChange={e=>{
+                        setBooking({student:e.target.value,slot:""});
+                        setBookingPoint("");
+                        setClickedSlot(null);
+                      }}>
+                        <option value="">Todos os alunos</option>
+                        {data.students.filter(s=>s.active).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(s=>
+                          <option key={s.id} value={s.id}>{s.name} · {s.phone?.slice(-4)}</option>
+                        )}
+                      </select>
+                    </label>
                     <p className="pb-2 text-sm text-slate-600">
                       {ownDay.length} agendamento
                       {ownDay.length === 1 ? "" : "s"} no dia selecionado
                     </p>
+                    {agendaStudent && <div className="w-full">
+                      <ScheduleExport key={agendaStudent.id} student={agendaStudent} data={data}/>
+                    </div>}
                   </div>
                 )}
                 {tab === "Agenda" && day && (
                   <WeeklyCalendar
+                    studentId={booking.student}
                     onView={setViewingLesson}
                     day={day}
                     onDay={setDay}

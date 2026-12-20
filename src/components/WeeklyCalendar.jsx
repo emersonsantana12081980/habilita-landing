@@ -21,6 +21,7 @@ export function WeeklyCalendar({
   onBook,
   onView,
   students,
+  studentId,
   instructors,
   lessons,
   category = "",
@@ -112,7 +113,7 @@ export function WeeklyCalendar({
           </button>
         </div>
       </div>
-      <p className="mb-4 text-sm">
+      {studentId ? <p className="mb-4 text-sm text-slate-600">Somente aulas do aluno selecionado. Clique no dia para consultar horários livres e agendar.</p> : <p className="mb-4 text-sm">
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-green-400" /> Livre
         </span>
@@ -124,7 +125,7 @@ export function WeeklyCalendar({
         <span className="inline-flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-slate-400" /> Indisponível
         </span>
-      </p>
+      </p>}
       {loading && <p role="status">Atualizando semana…</p>}
       {message && <p role="status">{message}</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
@@ -157,6 +158,7 @@ export function WeeklyCalendar({
                 .filter(
                   (l) =>
                     localDay(l.starts_at) === d &&
+                    (!studentId || l.student_id===studentId) &&
                     l.status !== "cancelled" &&
                     (!category || l.category === category),
                 )
@@ -190,7 +192,7 @@ export function WeeklyCalendar({
                     </div>
                   </div>
                 ))}
-              {slots
+              {!studentId && slots
                 .filter(
                   (s) =>
                     localDay(s.starts_at) === d &&
@@ -246,17 +248,18 @@ export function WeeklyCalendar({
                   );
                 })}
             </div>
-            {!slots.some(
+            {(!studentId ? !slots.some(
               (s) =>
                 localDay(s.starts_at) === d &&
                 (!category || s.category === category),
-            ) &&
+            ) : true) &&
               !lessons.some(
                 (l) =>
                   localDay(l.starts_at) === d &&
+                  (!studentId || l.student_id===studentId) &&
                   l.status !== "cancelled" &&
                   (!category || l.category === category),
-              ) && <p className="text-xs text-slate-500">Sem horários</p>}
+              ) && <p className="text-xs text-slate-500">{studentId?'Sem aulas':'Sem horários'}</p>}
           </div>
         ))}
       </div>
