@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
+import {services} from '../data/services';
+import {Car, Bike, Route as Road, ClipboardCheck} from 'lucide-react';
 import '../conversion-landing.css';
 import {
   ArrowUpRight,
@@ -22,6 +24,7 @@ import { commercialInfo as defaults, faqItems } from "../data/landing";
 import { trackLanding, useLandingEvents } from "../lib/landing-events";
 
 const navigation = [
+  ["servicos","Serviços"],
   ["como-funciona", "Como funciona"],
   ["pacotes", "Pacotes"],
   ["instrutores", "Instrutores"],
@@ -33,22 +36,12 @@ export function LandingPage({ data, error }) {
   const [menu, setMenu] = useState(false),
     [notice, setNotice] = useState("");
   const menuButton = useRef(null);
-  const heroButton = useRef(null);
-  const [showMobileContact, setShowMobileContact] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowMobileContact(!entry.isIntersecting),
-      { rootMargin: "-84px 0px 0px 0px" },
-    );
-    observer.observe(heroButton.current);
-    return () => observer.disconnect();
-  }, []);
   useLandingEvents();
   function contact(message, event = "whatsapp_click", fields = {}) {
     const text =
       message ||
       "Olá! Vim pelo site da HABILITA+ e quero conversar com um instrutor sobre aulas práticas.";
-    const url = whatsappUrl(data.whatsapp, text);
+    const url = whatsappUrl('12996225250', text);
     if (!url) {
       setNotice(
         "O WhatsApp está temporariamente indisponível. Tente novamente mais tarde; você ainda pode consultar os pacotes e criar sua conta.",
@@ -134,11 +127,8 @@ export function LandingPage({ data, error }) {
                 <MapPin size={15} aria-hidden="true" />
                 Aulas práticas em {data.city} e região
               </p>
-              <h1 className="mt-6 text-[clamp(2.1rem,4vw,3.5rem)] font-extrabold leading-[1.08] tracking-[-.04em]">
-                Suas aulas começam no celular.{" "}
-                <span className="text-green-700">
-                  A prática, no ponto combinado.
-                </span>
+              <h1 className="mt-6 font-extrabold leading-[1.04] tracking-[-.045em]">
+                Tire sua CNH <span>em Caçapava</span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">
                 Aulas práticas de carro e moto em Caçapava. Para sua primeira CNH ou para voltar a dirigir, com orientação direta do instrutor.
@@ -161,7 +151,7 @@ export function LandingPage({ data, error }) {
                 ))}
               </ul>
               <div className="mt-7 flex flex-wrap gap-3">
-                <button className="btn btn-green min-h-13 w-full sm:w-auto" ref={heroButton} onClick={() => contact(undefined, "hero_whatsapp_click")}>
+                <button className="btn btn-green min-h-13 w-full sm:w-auto" onClick={() => contact(undefined, "hero_whatsapp_click")}>
                   Consultar horários e valores <MessageCircle size={18} aria-hidden="true"/>
                 </button>
                 <a href="#pacotes" className="btn btn-outline w-full sm:w-auto">
@@ -191,6 +181,20 @@ export function LandingPage({ data, error }) {
             </figure>
           </div>
         </section>
+        <section id="servicos" className="container section-space">
+          <p className="eyebrow">SERVIÇOS EM CAÇAPAVA</p>
+          <h2>O que você quer praticar?</h2>
+          <div className="svc-grid">
+            {services.map(({slug,tag,label,summary},i)=>{
+              const Icon=[Car,Bike,Road,ClipboardCheck][i];
+              return <a href={'/'+slug} key={slug}>
+                <div><Icon size={28} aria-hidden="true"/><small>{tag}</small></div>
+                <h3>{label}</h3><p>{summary}</p><strong>Conhecer serviço →</strong>
+              </a>;
+            })}
+          </div>
+          <a className="mt-6 inline-block font-bold text-green-800 underline" href="/habilitados">Já tem CNH? Cadastre-se para aulas de reforço →</a>
+        </section>
         <MeetingBenefits />
         <section
           aria-label="Sobre o atendimento"
@@ -215,22 +219,6 @@ export function LandingPage({ data, error }) {
                 {label}
               </p>
             ))}
-          </div>
-        </section>
-        <section className="container section-space" aria-label="Aulas para cada objetivo">
-          <p className="eyebrow">QUAL É O SEU MOMENTO?</p>
-          <h2>Um caminho para cada objetivo.</h2>
-          <div className="mt-7 grid gap-5 md:grid-cols-2">
-            <a href="#pacotes" className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm hover:border-green-600">
-              <span className="eyebrow">PRIMEIRA HABILITAÇÃO</span><h3 className="mt-3 text-2xl font-bold">Comece suas aulas práticas.</h3>
-              <p className="my-4 leading-7 text-slate-600">Carro, moto ou os dois. Compare os pacotes e acompanhe as etapas da sua jornada no painel.</p>
-              <span className="font-bold text-green-800">Ver pacotes para primeira CNH →</span>
-            </a>
-            <a href="/habilitados" className="rounded-2xl bg-[#0e213b] p-7 text-white shadow-sm">
-              <span className="eyebrow text-green-300!">JÁ TENHO CNH</span><h3 className="mt-3 text-2xl font-bold">Volte a dirigir com confiança.</h3>
-              <p className="my-4 leading-7 text-slate-300">Reforce manobras, estacionamento e os trajetos do dia a dia, no seu ritmo.</p>
-              <span className="font-bold text-yellow-300">Quero aulas para habilitados →</span>
-            </a>
           </div>
         </section>
         <PublicPackages commercialInfo={commercialInfo} packages={data.packages} contact={contact} />
@@ -360,6 +348,14 @@ export function LandingPage({ data, error }) {
             )
           }
         />
+        <section className="container py-10" id="avaliacoes">
+          <div className="google-panel">
+            <div><p className="eyebrow">HABILITA+ EM CAÇAPAVA</p><h2>Avaliações no Google</h2>
+              <p>Veja o que os alunos contam sobre as aulas ou compartilhe sua experiência.</p></div>
+            <div><a className="btn btn-green" href="https://www.google.com/maps/search/?api=1&query=Habilita%2B%20Instrutor%20Aut%C3%B4nomo%20Ca%C3%A7apava%20SP" target="_blank" rel="noopener noreferrer">Buscar no Google Maps ↗</a>
+            <a className="block p-3 text-center font-bold underline" href="https://g.page/r/Cf_SrTF-_-EBEBM/review" target="_blank" rel="noopener noreferrer">Escrever avaliação</a></div>
+          </div>
+        </section>
         <Testimonials testimonials={data.testimonials} />
         <section
           id="duvidas"
@@ -509,13 +505,9 @@ export function LandingPage({ data, error }) {
           © {new Date().getFullYear()} HABILITA+.
         </p>
       </footer>
-      <div
-        className={`mobile-contact-bar sm:hidden ${showMobileContact ? "" : "hidden"}`}
-      >
-        <button className="btn btn-green w-full" onClick={()=>contact(undefined,"mobile_whatsapp_click")}>
-          <MessageCircle size={18} aria-hidden="true"/> Consultar horários e valores
-        </button>
-      </div>
+      <a className="hb-whats" href={whatsappUrl('12996225250')} onClick={()=>trackLanding('mobile_whatsapp_click')}>
+        <MessageCircle size={19} aria-hidden="true"/> WhatsApp · (12) 99622-5250
+      </a>
       {notice && (
         <div
           role="status"
