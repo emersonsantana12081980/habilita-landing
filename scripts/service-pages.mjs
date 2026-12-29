@@ -5,6 +5,8 @@ function render(service) {
   const {slug,label,tag,intro,focus,body,faq}=service;
   const url='https://habilita-landing.vercel.app/'+slug;
   const title=label+' em Caçapava';
+  const moto=slug==='cnh-moto-cacapava';
+  const cover=moto?'aulas-moto.png':'hero-960.webp';
   const whatsapp='https://wa.me/5512996225250?text='+encodeURIComponent('Olá! Quero consultar horários e valores para '+title+'.');
   const schema=readFileSync('index.html','utf8').match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/)[0];
   return `<!doctype html><html lang="pt-BR"><head>
@@ -12,7 +14,7 @@ function render(service) {
   <title>${title} | HABILITA+</title><meta name="description" content="${intro}">
   <link rel="canonical" href="${url}"><meta property="og:url" content="${url}">
   <meta property="og:title" content="${title}"><meta property="og:description" content="${intro}">
-  <meta property="og:image" content="https://habilita-landing.vercel.app/images/hero-960.webp">
+  <meta property="og:image" content="https://habilita-landing.vercel.app/images/${cover}">
   <link rel="stylesheet" href="/servicos.css">${schema}</head>
   <body class="service-page">
   <header><div class="wrap"><a href="/" class="wordmark">HABILITA<b>+</b></a><a href="/aluno">Área do aluno ↗</a></div></header>
@@ -20,7 +22,7 @@ function render(service) {
     <div><a href="/#servicos">← Todos os serviços</a><small>${tag}</small>
     <h1>${label} <span>em Caçapava</span></h1><p>${intro}</p>
     <a class="action" href="${whatsapp}">Consultar horários e valores ↗</a></div>
-    <img src="/images/${slug.startsWith('aulas')?'ENCONTRO%20.png':'hero-960.webp'}" alt="Veículo da Habilita+ em Caçapava">
+    <img src="/images/${slug.startsWith('aulas')?'ENCONTRO%20.png':cover}" alt="${moto?'Aulas de moto em Caçapava com Yamaha Fazer 150 manual e Honda PCX automática':'Veículo da Habilita+ em Caçapava'}">
   </div></section>
   <div class="wrap columns">
     <section><small>Aulas práticas · Caçapava e região</small><h2>${focus}</h2><p>${body}</p>
