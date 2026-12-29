@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {services} from '../data/services';
 import {Car, Bike, Route as Road, ClipboardCheck} from 'lucide-react';
 import '../conversion-landing.css';
@@ -32,7 +32,18 @@ const navigation = [
 ];
 export function LandingPage({ data, error }) {
   const commercialInfo = { ...defaults, ...data.commercialInfo, packages: defaults.packages };
-  const [heroVideo, setHeroVideo] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [heroVideo, setHeroVideo] = useState(false);
+  const videoDialog = useRef(null);
+  const videoTimer = useRef(null);
+  useEffect(() => {
+    videoTimer.current = window.setTimeout(() => {
+      if (!document.querySelector('dialog[open]')) setHeroVideo(true);
+    }, 15000);
+    return () => window.clearTimeout(videoTimer.current);
+  }, []);
+  useEffect(() => {
+    if (heroVideo) videoDialog.current.showModal();
+  }, [heroVideo]);
   const [menu, setMenu] = useState(false),
     [notice, setNotice] = useState("");
   const menuButton = useRef(null);
@@ -163,10 +174,20 @@ export function LandingPage({ data, error }) {
                 ser confirmadas separadamente antes da contratação.
               </p>
             </div>
-            <figure className="hero-video-scene">
+            <button type="button" className="video-invite" onClick={()=>{
+              window.clearTimeout(videoTimer.current);
+              setHeroVideo(true);
+            }}>▶ Assista ao vídeo</button>
+          </div>
+        </section>
+        <dialog ref={videoDialog} className="intro-video" aria-label="Conheça nossas aulas"
+          onClose={()=>setHeroVideo(false)}
+          onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
+            <div>
+              <button type="button" className="video-close" onClick={()=>videoDialog.current.close()}>Fechar vídeo <X size={20}/></button>
               <div className="hero-video-frame">
                 {heroVideo && <iframe
-                  src="https://www.youtube-nocookie.com/embed/l_OCd2l2e6E?autoplay=1&mute=1&loop=1&playlist=l_OCd2l2e6E&playsinline=1&controls=1&rel=0"
+                  src={`https://www.youtube-nocookie.com/embed/l_OCd2l2e6E?autoplay=${window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1}&mute=1&playsinline=1&controls=1&rel=0`}
                   title="Habilita+ — conheça nossas aulas"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                   allowFullScreen
@@ -174,13 +195,11 @@ export function LandingPage({ data, error }) {
                 />}
               </div>
               <div className="hero-video-actions">
-                <button type="button" onClick={() => setHeroVideo(v => !v)}>{heroVideo ? "Parar vídeo" : "Reproduzir vídeo"}</button>
                 <a href="https://www.youtube.com/shorts/l_OCd2l2e6E" target="_blank" rel="noopener noreferrer">Assistir no YouTube ↗</a>
               </div>
-
-            </figure>
-          </div>
-        </section>
+              <button type="button" className="btn btn-green w-full" onClick={()=>videoDialog.current.close()}>Continuar no site</button>
+            </div>
+        </dialog>
         <section id="servicos" className="container section-space">
           <p className="eyebrow">SERVIÇOS EM CAÇAPAVA</p>
           <h2>O que você quer praticar?</h2>

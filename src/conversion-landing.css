@@ -38,3 +38,10 @@
 .instructor-profile-content {position:relative;padding:32px;}
 .profile-close {display:flex;align-items:center;justify-content:center;position:sticky;top:0;margin-left:auto;width:44px;height:44px;border-radius:50%;background:#edf2f7;}
 @media(max-width:639px){.instructor-profile-content {padding:20px;}}
+.video-invite{justify-self:center;border-radius:40px;padding:15px 22px;background:#c4f445;color:#0e213b;font-weight:800;box-shadow:0 6px 32px #0005}
+.intro-video{margin:auto;padding:0;width:min(94vw,400px);max-height:95dvh;overflow:auto;border:none;border-radius:20px;background:#0e213b;color:white}
+.intro-video::backdrop{background:#061426cf}
+.intro-video>div{padding:0 16px 16px}
+.intro-video .hero-video-frame{width:min(100%,36dvh);height:auto;aspect-ratio:9/16;max-width:none}
+.video-close{display:flex;align-items:center;gap:8px;margin-left:auto;padding:12px 0;font-weight:700}
+body:has(.intro-video[open]){overflow:hidden}
