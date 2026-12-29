@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /aluno
 Disallow: /cadastro
 
-Sitemap: https://habilita-landing.vercel.app/sitemap.xml
+Sitemap: https://habilitamaisbr.com.br/sitemap.xml

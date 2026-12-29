@@ -3,7 +3,7 @@ import {services} from '../src/data/services.js';
 
 function render(service) {
   const {slug,label,tag,intro,focus,body,faq}=service;
-  const url='https://habilita-landing.vercel.app/'+slug;
+  const url='https://habilitamaisbr.com.br/'+slug;
   const title=label+' em Caçapava';
   const moto=slug==='cnh-moto-cacapava';
   const cover=moto?'aulas-moto.png':'hero-960.webp';
@@ -14,7 +14,7 @@ function render(service) {
   <title>${title} | HABILITA+</title><meta name="description" content="${intro}">
   <link rel="canonical" href="${url}"><meta property="og:url" content="${url}">
   <meta property="og:title" content="${title}"><meta property="og:description" content="${intro}">
-  <meta property="og:image" content="https://habilita-landing.vercel.app/images/${cover}">
+  <meta property="og:image" content="https://habilitamaisbr.com.br/images/${cover}">
   <link rel="stylesheet" href="/servicos.css">${schema}</head>
   <body class="service-page">
   <header><div class="wrap"><a href="/" class="wordmark">HABILITA<b>+</b></a><a href="/aluno">Área do aluno ↗</a></div></header>
