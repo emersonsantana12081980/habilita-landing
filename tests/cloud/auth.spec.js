@@ -1153,6 +1153,27 @@ test("cadastro envia senha ao Auth e aguarda confirmação, sem login fictício"
   expect(await page.evaluate(() => localStorage.getItem("habilita-plus-v1"))).toBeNull();
   await expect(page.getByRole("navigation", { name: "Área do aluno" })).toHaveCount(0);
 });
+for(const [path,query] of [['admin','recuperar=1'],['instrutor','primeiro-acesso=1'],['aluno','recuperar=1']]){
+  test('recuperar acesso '+path,async({page})=>{
+    const calls=await mock(page,false,path==='admin');
+    await page.goto('/'+path);
+    await page.locator('input[type=email]').first().fill(user.email);
+    const request=page.waitForRequest(r=>r.method()==='POST'&&r.url().includes('/recover'));
+    await page.getByText('Esqueci minha senha',{exact:true}).click();
+    if(path!=='aluno')await page.getByText('Enviar link de recuperação',{exact:true}).click();
+    const url=new URL((await request).url()).searchParams.get('redirect_to');
+    expect(url).toBe(new URL('/'+path+'?'+query,page.url()).href);
+    await expect(page.getByText(/Se o e-mail estiver cadastrado|Se houver uma conta/)).toBeVisible();
+    if(path==='instrutor')await page.route('**/rpc/instructor_portal',r=>r.fulfill({json:{instructor:{name:'Teste'},lessons:[]}}));
+    await page.goto(url+'#access_token='+jwt()+'&refresh_token=refresh-test&expires_in=3600&token_type=bearer&type=recovery');
+    const fields=page.locator('input[type=password]');
+    await expect(fields).toHaveCount(2);
+    await fields.first().fill('senha-nova-teste');
+    await fields.last().fill('senha-nova-teste');
+    await fields.last().press('Enter');
+    await expect.poll(()=>calls.some(c=>c.path.endsWith('/user')&&c.body?.password==='senha-nova-teste')).toBeTruthy();
+  });
+}
 test("login, recuperação, consulta de vagas sem crédito e saída", async ({ page }) => {
   const calls = await mock(page);
   await page.goto("/aluno");

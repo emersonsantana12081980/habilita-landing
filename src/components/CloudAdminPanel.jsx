@@ -8,6 +8,8 @@ import { StudentRecord } from "./StudentRecord";
 import { AdminManualOrder } from './AdminManualOrder';
 import { RequestBoard } from "./RequestBoard";
 import React, { useEffect, useRef, useState } from "react";
+import { InstructorPassword } from './InstructorPassword';
+import '../instructor-design.css';
 import { Brand } from "./Brand";
 import { supabase } from "../lib/supabase";
 import { money } from "../store-data";
@@ -59,6 +61,8 @@ const labels = {
 
 export function CloudAdminPanel() {
   const [access, setAccess] = useState("loading");
+  const [forgot,setForgot]=useState(false);
+  const [reset,setReset]=useState(()=>new URLSearchParams(location.search).get('recuperar')==='1');
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [data, setData] = useState(empty);
@@ -160,6 +164,7 @@ export function CloudAdminPanel() {
     let timer;
     const { data: listener } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if(event==='PASSWORD_RECOVERY') setReset(true);
         const id = session?.user.id || null;
         if (event !== "INITIAL_SESSION" && id === currentUser.current) return;
         currentUser.current = id;
@@ -327,15 +332,19 @@ export function CloudAdminPanel() {
             {message}
           </p>
         )}
-        {access === "loading" ? (
+        {reset && currentUser.current ? <InstructorPassword onDone={()=>{
+          setReset(false); setForgot(false);
+          history.replaceState(null,'','/admin');
+          setMessage('Senha atualizada com sucesso.');
+        }}/> : access === "loading" ? (
           <p role="status" className="mt-6">
             Verificando acesso…
           </p>
         ) : access === "login" ? (
           <section className="admin-card mt-6 max-w-md">
-            <h2 className="text-xl font-bold">Acesso administrativo</h2>
+            <h2 className="text-xl font-bold">{forgot?'Recuperar senha do administrador':'Acesso administrativo'}</h2>
             <p className="my-3">
-              Entre com sua conta autorizada para gerenciar a Habilita+.
+              {forgot?'Informe seu e-mail administrativo para receber o link de recuperação.':'Entre com sua conta autorizada para gerenciar a Habilita+.'}
             </p>
             <form
               className="space-y-4"
@@ -346,6 +355,15 @@ export function CloudAdminPanel() {
                 setBusy(true);
                 setMessage("");
                 try {
+                  if(forgot){
+                    const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{
+                      redirectTo:location.origin+'/admin?recuperar=1'
+                    });
+                    if(error)throw error;
+                    setMessage('Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha. Confira também a pasta de spam.');
+                    return;
+                  }
+                  setReset(false);
                   const { error } = await supabase.auth.signInWithPassword({
                     email: email.trim(),
                     password,
@@ -354,7 +372,7 @@ export function CloudAdminPanel() {
                   setPassword("");
                 } catch {
                   setMessage(
-                    "Não foi possível entrar. Confira seu e-mail e sua senha.",
+                    forgot?'Não foi possível solicitar o link. Aguarde um minuto e tente novamente.':"Não foi possível entrar. Confira seu e-mail e sua senha.",
                   );
                 } finally {
                   locked.current = false;
@@ -372,7 +390,7 @@ export function CloudAdminPanel() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              <label className="block">
+              {!forgot && <label className="block">
                 Senha
                 <input
                   type="password"
@@ -381,11 +399,15 @@ export function CloudAdminPanel() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </label>
+              </label>}
               <button disabled={busy} className="btn btn-green w-full">
-                {busy ? "Entrando…" : "Entrar no painel"}
+                {forgot?(busy?'Enviando…':'Enviar link de recuperação'):(busy ? "Entrando…" : "Entrar no painel")}
               </button>
             </form>
+            <button type="button" disabled={busy} className="mt-3 min-h-11 font-semibold text-green-800 underline"
+              onClick={()=>{setForgot(!forgot);setMessage('');setPassword('');}}>
+              {forgot?'Voltar ao login':'Esqueci minha senha'}
+            </button>
           </section>
         ) : access === "denied" ? (
           <section className="admin-card mt-6">
