@@ -1,18 +1,4 @@
 {
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "habilita-landing.vercel.app" }],
-      "destination": "https://habilitamaisbr.com.br/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.habilitamaisbr.com.br" }],
-      "destination": "https://habilitamaisbr.com.br/:path*",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     { "source": "/cnh-carro-cacapava", "destination": "/cnh-carro-cacapava.html" },
     { "source": "/cnh-moto-cacapava", "destination": "/cnh-moto-cacapava.html" },

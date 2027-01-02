@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /aluno
 Disallow: /cadastro
 
-Sitemap: https://habilitamaisbr.com.br/sitemap.xml
+Sitemap: https://www.habilitamaisbr.com.br/sitemap.xml
